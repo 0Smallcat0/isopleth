@@ -64,7 +64,7 @@ npm test
 
 Three automated layers, from cheapest to most realistic:
 
-1. **Unit and property tests** (`npm test`): the engine modules in `src/core/`, the DOM-free studio helpers in `src/ui/state.js` and the MCP server. Properties use fast-check with at least 200 runs.
+1. **Unit and property tests** (`npm test`): the engine modules in `src/core/`, the DOM-free studio helpers in `src/ui/state.js` and the MCP server. Properties use fast-check: 200 runs each for the parser, compiler, layout and reader, 50 to 300 runs for the other modules.
 2. **Studio checks**, also run by `npm test`, with no browser: `test/studio-a11y.test.js` (contrast, labels, live regions, focus styles, print and responsive CSS, offline rules), `test/studio.integration.test.js` (every example through the same chain the studio calls: build, SVG, PDF, hash round trip, straightedge placements) and `test/studio.perf.test.js` (timings and the drag mechanism).
 3. **Headless Chrome** (`scripts/shoot.py`, Python Playwright and an installed Chrome; not part of `npm test`). It drives the real page: drags, keys, downloads, hash restore, error text, label overlap on every example, print media, and the 390, 1023 and 1024 px layouts. Serve the repo root, then run `python scripts/shoot.py http://127.0.0.1:4719/ work/shots`. It prints one JSON object and exits 1 if there is a console error, a label overlap, a scale off the sheet or a failed responsive check; other keys in the JSON are recorded for you to read, not asserted.
 
