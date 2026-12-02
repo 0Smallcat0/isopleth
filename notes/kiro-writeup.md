@@ -36,6 +36,18 @@ The hook scripts have their own tests (`test/hooks.test.js`), written by Kiro in
 
 Kiro wrote the engine core (parser, compiler, scales, layout, reader), the MCP server and the studio's automated checks; I wrote the certificate, the sheet/SVG/PDF output and the browser studio against the chart-studio spec, and fixed the bugs listed in the usage log. I reviewed every batch against the formulas, not just the green test count. Three things the tests had missed came back to Kiro as regression tests: the outer square root not applied in the compiled evaluator, `sqrt(H·W/3600)` not normalised into a product of powers, and ratios never reaching the Z-chart branch. One batch ticked tasks whose files it never wrote; those were unticked. All of it is in `notes/kiro-usage-log.md`, with every session's model, time and credits and each hand edit.
 
+## Which Kiro, and what property-based testing did
+
+All of it ran in the Kiro CLI (3.0.0), driven headless from the repo root (`kiro-cli chat --no-interactive`): spec mode for both specs, `--agent nomographer` for the engine batches, and the hooks firing inside those CLI sessions. The exact command line is at the top of `notes/kiro-usage-log.md`.
+
+Property-based tests (fast-check, at least 200 runs each, named after the requirement they check) cover the parser (parse–print round trip, evaluation consistency), the compiler (determinism, compiled chart equals the formula), the layout (collinearity on parallel and Z-charts, round trip, every scale on the sheet), the reader on five of the example charts, and the studio's URL-hash state. What they did and did not do:
+
+- Random expressions reached inputs no hand-written case would try: in run 05 a generated `exp(exp(x))` overflowed, and Kiro spent a long debugging loop on it before the expression properties went green.
+- The round-trip property only covered some example charts, so the hypotenuse chart's broken inverse got through (run 09); my 2,000-reading check found it. Lesson: a property is only as wide as its generator; the reader properties now include the hypotenuse and body-surface-area charts, and the studio integration test places the straightedge on all seven examples.
+- The three compiler bugs in "What review caught" were missed by both kinds of test and found by running the example formulas end to end.
+
+No Kiro powers were used.
+
 ## Result
 
 Engine (parser, compiler, scales, layout, reader, certificate, sheet, SVG/PDF), browser studio and the `make_nomogram` MCP server: 262 tests green, including collinearity on 200 random readings per example chart. Independent check on 2,000 random readings per example (separate script, not part of the suite): |det| ≤ 9.1e-12 mm², reading vs formula ≤ 7.5e-11 relative. Headless Chrome check of the studio (`scripts/shoot.py`, 2026-11-11): seven examples with no label overlaps, straightedge vs formula Δ ≈ 1.7e-12 relative after dragging, SVG and one-page A4 PDF downloads, URL restores the chart, no console errors, and a responsive section (390 px phone with touch drag, 1023 px stacked, 1024 px side by side).
